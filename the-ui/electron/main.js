@@ -28,7 +28,7 @@ function createWindow() {
     minHeight: 760,
     backgroundColor: "#05070b",
     autoHideMenuBar: true,
-    title: "Knowbase",
+    title: "The Kant Project",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -36,7 +36,8 @@ function createWindow() {
     },
   });
 
-  mainWindow.loadFile(STATIC_INDEX);
+  const initialRoute = process.env.KNOWBASE_UI_INITIAL_ROUTE;
+  mainWindow.loadFile(STATIC_INDEX, initialRoute ? { hash: `/${initialRoute}` } : {});
 
   if (process.env.KNOWBASE_UI_DEVTOOLS === "1") {
     mainWindow.webContents.openDevTools({ mode: "detach" });
