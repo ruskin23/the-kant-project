@@ -1,0 +1,25 @@
+[project]
+name = "agent"
+version = "0.1.0"
+description = "Chat agent over TheKantProject indexer. Uses the OpenAI Agents SDK with a retrieval tool that queries the live experiment's pgvector table."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "openai-agents>=0.7.0",
+    "pydantic>=2.12.5",
+    "pydantic-settings>=2.0.0",
+    "psycopg[binary]>=3.1.0",
+    "pgvector>=0.3.0",
+    "sentence-transformers>=2.2.0",
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

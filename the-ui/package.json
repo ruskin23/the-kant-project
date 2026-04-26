@@ -1,0 +1,17 @@
+{
+  "name": "knowbase-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Knowbase Electron UI with a direct IPC-backed local data layer.",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "debug": "KNOWBASE_UI_REMOTE_DEBUG=9222 electron ."
+  },
+  "devDependencies": {
+    "electron": "^36.2.0"
+  },
+  "dependencies": {
+    "pg": "^8.20.0"
+  }
+}

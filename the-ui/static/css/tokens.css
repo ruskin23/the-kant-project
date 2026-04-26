@@ -1,0 +1,65 @@
+:root {
+  --bg-dark: #06060a;
+  --bg-medium: rgba(10, 10, 14, 0.94);
+  --bg-surface: rgba(7, 6, 10, 0.74);
+  --bg-surface-dim: rgba(7, 6, 10, 0.8);
+  --case: rgba(255, 255, 255, 0.04);
+  --case-dim: rgba(255, 255, 255, 0.025);
+  --case-bright: rgba(255, 255, 255, 0.06);
+
+  --text-primary: #d9cfb8;
+  --text-strong: #f0d99b;
+  --text-muted: rgba(217, 207, 184, 0.62);
+  --text-subtle: rgba(217, 207, 184, 0.42);
+
+  --gold: #d4af6a;
+  --gold-bright: #f0d99b;
+  --teal: #83ecd4;
+  --sky: #8ebcf0;
+  --ruby: #bf6670;
+
+  --line-thin: rgba(212, 175, 106, 0.13);
+  --line-light: rgba(212, 175, 106, 0.08);
+  --line-lighter: rgba(212, 175, 106, 0.1);
+  --line-active: rgba(212, 175, 106, 0.2);
+
+  --folio-bg: #ece1c7;
+  --folio-text: #31271a;
+  --folio-border: rgba(49, 39, 26, 0.14);
+
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-26: 26px;
+  --space-32: 32px;
+
+  --radius-pill: 999px;
+  --radius-lg: 22px;
+  --radius-md: 20px;
+  --radius-panel: 18px;
+  --radius-box: 14px;
+  --radius-chip: 12px;
+
+  --font-display: "Archivo Black", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --shadow-frame: 0 0 34px rgba(212, 175, 106, 0.12);
+  --shadow-panel-inset: inset 0 0 60px rgba(212, 175, 106, 0.03);
+  --shadow-folio: 0 18px 50px rgba(0, 0, 0, 0.25);
+
+  --blur-panel: blur(16px);
+  --blur-nav: blur(18px);
+
+  --z-nav: 10;
+  --z-overlay: 50;
+  --z-modal: 100;
+}

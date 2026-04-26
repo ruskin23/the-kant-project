@@ -1,0 +1,37 @@
+# Source PDFs — open-source textbooks the crawler ingests
+crawler-data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Electron
+node_modules/
+dist/
+out/
+.npm/
+.pnpm-store/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+
+# Logs & env
+*.log
+.env
+.env.local
+.env.*.local
+
+# Local artifacts
+*.db
+*.db.migrated
+*.sqlite
+*.sqlite3

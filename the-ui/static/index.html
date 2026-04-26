@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Knowbase</title>
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self' file: data: blob:;
+                   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+                   font-src 'self' data: https://fonts.gstatic.com;
+                   script-src 'self';
+                   img-src 'self' data: blob:;
+                   frame-src 'self' file: data: blob:;
+                   object-src 'self' file: data: blob:;" />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/layouts.css" />
+    <link rel="stylesheet" href="css/pages.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="shell">
+        <div class="frame">
+          <div class="frame-inner">
+            <nav class="topnav">
+              <div class="brand">Knowbase · Vector Reliquary</div>
+              <div class="subnav" id="subnav">
+                <a href="#/dashboard" data-route="dashboard">Dashboard</a>
+                <a href="#/library" data-route="library">Library</a>
+                <a href="#/viewer" data-route="viewer">Viewer</a>
+                <a href="#/index" data-route="index">Index</a>
+                <a href="#/chat" data-route="chat">Chat</a>
+              </div>
+              <div class="meta" id="nav-meta"></div>
+            </nav>
+
+            <main id="page-dashboard" class="page" data-page="dashboard"></main>
+            <main id="page-library" class="page" data-page="library"></main>
+            <main id="page-viewer" class="page" data-page="viewer"></main>
+            <main id="page-index" class="page" data-page="index"></main>
+            <main id="page-chat" class="page" data-page="chat"></main>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
