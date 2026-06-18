@@ -20,52 +20,34 @@ export function renderChat(state) {
   const draft = state.chat.draft || "";
 
   let sessionsBody;
-  if (state.loading.sessions) {
-    sessionsBody = loadingState("Loading sessions…");
-  } else if (state.errors.sessions) {
-    sessionsBody = errorState(state.errors.sessions);
-  } else if (!sessions.length) {
-    sessionsBody = emptyState("No sessions yet. Start a new one.");
-  } else {
-    sessionsBody = h(
-      "div",
-      { style: "display:flex;flex-direction:column;gap:8px;" },
-      sessions.map((s) => sessionRow(s, s.id === activeId)),
-    );
-  }
+  if (state.loading.sessions) sessionsBody = loadingState("Loading sessions…");
+  else if (state.errors.sessions) sessionsBody = errorState(state.errors.sessions);
+  else if (!sessions.length) sessionsBody = emptyState("No sessions yet. Start a new one.");
+  else sessionsBody = h("div", { class: "session-list" }, sessions.map((s) => sessionRow(s, s.id === activeId)));
 
   let streamBody;
-  if (!activeId) {
-    streamBody = emptyState("Pick a session, or start a new one.");
-  } else if (state.loading[`history:${activeId}`]) {
-    streamBody = loadingState("Loading history…");
-  } else if (!messages.length) {
-    streamBody = emptyState("New session. Ask a question to begin.");
-  } else {
-    streamBody = h("div", {}, messages.map((m) => messageBubble(m)));
-  }
+  if (!activeId) streamBody = emptyState("Pick a session, or start a new one.");
+  else if (state.loading[`history:${activeId}`]) streamBody = loadingState("Loading history…");
+  else if (!messages.length) streamBody = emptyState("New session. Ask a question to begin.");
+  else streamBody = messages.map((m) => messageBubble(m));
+
+  const statusTone = status === "ready" ? "good" : status === "starting" ? "warn" : status.startsWith("error") ? "risk" : "";
 
   mount(
     el,
-    h("header", { class: "page-head chat-head" }, [
-      h("div", { class: "chat-title" }, [
-        h("span", { class: "eyebrow" }, "Agent chamber"),
-        h("h1", {}, "Grounded chat against the live experiment."),
-        h("p", { class: "page-lede" },
-          "Streams from the agent module (OpenAI Agents SDK) with `search_knowbase` + `list_indexed_books` tools. Sessions persist across runs."),
+    h("header", { class: "page-head" }, [
+      h("div", { class: "page-head-main" }, [
+        h("h1", { class: "page-title" }, "Chat"),
+        h("span", { class: "page-sub" }, "Grounded answers with citations that link into the viewer."),
       ]),
-      h("div", { class: "chat-status-stack" }, [
-        h("span", { class: `pill ${status === "ready" ? "pill-teal" : status === "starting" ? "pill-gold" : ""}` },
-          `agent · ${status}`),
-        h("button", {
-          class: "btn",
-          onclick: () => startNewSession(),
-        }, "New session"),
+      h("div", { class: "page-head-actions" }, [
+        h("span", { class: `pill ${statusTone}`.trim() }, `agent · ${status}`),
+        h("button", { class: "btn", onclick: () => startNewSession() }, "New session"),
       ]),
     ]),
 
-    h("section", { class: "chat-split" }, [
-      h("div", { class: "panel dense chat-sessions" }, [
+    h("section", { class: "chat-grid" }, [
+      h("div", { class: "panel" }, [
         h("div", { class: "panel-head" }, [
           h("h2", {}, "Sessions"),
           h("span", { class: "mini" }, `${sessions.length} saved`),
@@ -73,30 +55,22 @@ export function renderChat(state) {
         h("div", { class: "panel-body" }, [sessionsBody]),
       ]),
 
-      h("div", { class: "panel dense chat-main" }, [
-        h("div", { class: "panel-head" }, [
-          h("h2", {}, activeId || "Grounded conversation"),
-          h("span", { class: "mini" }, sending ? "streaming…" : "answer trace · live"),
-        ]),
-        h("div", { class: "chat-stream", id: "chat-stream" }, [streamBody]),
-        h("div", { class: "chat-input" }, [
-          h("div", { class: "chat-input-frame" }, [
-            h("span", { class: "chat-input-label" }, "Ask a question. Press Enter to send."),
-            h("input", {
-              class: "input",
-              id: "chat-input-field",
-              placeholder: "What is a group, according to the abstract algebra book?",
-              value: draft,
-              disabled: sending,
-              oninput: (e) => patch("chat", { draft: e.target.value }),
-              onkeydown: (e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  submitDraft();
-                }
-              },
-            }),
-          ]),
+      h("div", { class: "panel chat-main" }, [
+        h("div", { class: "chat-stream", id: "chat-stream" }, Array.isArray(streamBody) ? streamBody : [streamBody]),
+        h("div", { class: "chat-compose" }, [
+          h("input", {
+            class: "input",
+            placeholder: "Ask a question — press Enter to send",
+            value: draft,
+            disabled: sending,
+            oninput: (e) => patch("chat", { draft: e.target.value }),
+            onkeydown: (e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                submitDraft();
+              }
+            },
+          }),
           h("button", {
             class: "btn btn-primary",
             disabled: sending || !draft.trim(),
@@ -116,12 +90,8 @@ function bindAgent() {
   const agent = window.knowbaseDesktop?.agent;
   if (!agent) return;
 
-  unsubStatus = agent.onStatus((evt) => {
-    patch("chat", { agentStatus: evt.status });
-  });
-  unsubEvent = agent.onEvent((evt) => {
-    handleAgentEvent(evt);
-  });
+  unsubStatus = agent.onStatus((evt) => patch("chat", { agentStatus: evt.status }));
+  unsubEvent = agent.onEvent((evt) => handleAgentEvent(evt));
 
   loadSessions();
   agent.start().catch((e) => patch("chat", { agentStatus: `error: ${e.message || e}` }));
@@ -154,9 +124,7 @@ async function selectSession(sessionId) {
   patch("loading", { [`history:${sessionId}`]: true });
   try {
     const msgs = await window.knowbaseDesktop.agent.loadHistory(sessionId);
-    patch("chat", {
-      messagesBySession: { ...getState().chat.messagesBySession, [sessionId]: msgs },
-    });
+    patch("chat", { messagesBySession: { ...getState().chat.messagesBySession, [sessionId]: msgs } });
   } catch (e) {
     patch("errors", { [`history:${sessionId}`]: String(e?.message || e) });
   } finally {
@@ -237,10 +205,7 @@ function handleAgentEvent(evt) {
     return;
   }
   patch("chat", {
-    messagesBySession: {
-      ...getState().chat.messagesBySession,
-      [sessionId]: list,
-    },
+    messagesBySession: { ...getState().chat.messagesBySession, [sessionId]: list },
   });
 }
 
@@ -252,9 +217,7 @@ function appendErrorToStreamingAssistant(sessionId, message) {
   const last = list[idx];
   if (last.role === "assistant") {
     list[idx] = { ...last, text: `[error: ${message}]`, streaming: false };
-    patch("chat", {
-      messagesBySession: { ...getState().chat.messagesBySession, [sessionId]: list },
-    });
+    patch("chat", { messagesBySession: { ...getState().chat.messagesBySession, [sessionId]: list } });
   }
 }
 
@@ -272,35 +235,33 @@ function scrollStreamToBottom() {
 
 function sessionRow(s, active) {
   return h("div", {
-    class: `row session-card ${active ? "active" : ""}`.trim(),
+    class: `session ${active ? "active" : ""}`.trim(),
     onclick: () => selectSession(s.id),
   }, [
     h("span", { class: "session-title" }, s.id),
-    h("p", { class: "session-note" },
-      `${s.messageCount} msgs · ${s.preview || "—"}`),
+    h("span", { class: "session-note" }, `${s.messageCount} msgs · ${s.preview || "—"}`),
   ]);
 }
 
 function messageBubble(m) {
   if (m.role === "user") {
-    return h("div", { class: "bubble bubble-user" }, [
-      h("span", { class: "bubble-speaker", style: "color:var(--sky);" }, "You"),
-      h("div", { class: "bubble-body" }, m.text || ""),
+    return h("div", { class: "msg msg-user" }, [
+      h("span", { class: "msg-speaker" }, "You"),
+      h("div", { class: "msg-body" }, m.text || ""),
     ]);
   }
-  const toolPills = (m.toolCalls || []).map((c) => h("span", { class: "citation citation-sky" }, `tool · ${c.name}`));
+  const toolPills = (m.toolCalls || []).map((c) => h("span", { class: "cite tool" }, `tool · ${c.name}`));
   const citations = extractCitations(m.text || "");
   const citationPills = citations.map((c) => h("span", {
-    class: "citation citation-teal",
-    style: "cursor:pointer;",
+    class: "cite",
     title: "Open in viewer",
     onclick: () => jumpToCitation(c),
   }, `${c.book} · pp. ${c.pageStart}${c.pageEnd && c.pageEnd !== c.pageStart ? "–" + c.pageEnd : ""}`));
-  return h("div", { class: "bubble bubble-assistant" }, [
-    h("span", { class: "bubble-speaker" }, "Knowbase Agent"),
-    h("div", { class: "bubble-body" }, m.text || (m.streaming ? "…" : "")),
+  return h("div", { class: "msg msg-assistant" }, [
+    h("span", { class: "msg-speaker" }, "Knowbase Agent"),
+    h("div", { class: "msg-body" }, m.text || (m.streaming ? "…" : "")),
     (toolPills.length || citationPills.length)
-      ? h("div", { class: "bubble-citations" }, [...toolPills, ...citationPills])
+      ? h("div", { class: "msg-tools" }, [...toolPills, ...citationPills])
       : null,
   ]);
 }
@@ -308,9 +269,7 @@ function messageBubble(m) {
 const CITATION_RX = /\(([^()]*?),\s*([^()]*?),\s*pp?\.\s*(\d+)(?:\s*[–\-—]\s*(\d+))?\)/g;
 
 function stripEmphasis(s) {
-  return (s || "")
-    .replace(/^[\s*_]+|[\s*_]+$/g, "")
-    .trim();
+  return (s || "").replace(/^[\s*_]+|[\s*_]+$/g, "").trim();
 }
 
 function extractCitations(text) {
@@ -320,12 +279,7 @@ function extractCitations(text) {
   while ((m = CITATION_RX.exec(text))) {
     const pageStart = parseInt(m[3], 10);
     const pageEnd = m[4] ? parseInt(m[4], 10) : pageStart;
-    out.push({
-      book: stripEmphasis(m[1]),
-      heading: stripEmphasis(m[2]),
-      pageStart,
-      pageEnd,
-    });
+    out.push({ book: stripEmphasis(m[1]), heading: stripEmphasis(m[2]), pageStart, pageEnd });
   }
   const seen = new Set();
   return out.filter((c) => {
@@ -342,14 +296,12 @@ function jumpToCitation(c) {
   if (!book) return;
   setState({ selectedBookId: book.id, selectedExtractionId: null });
   navigate("viewer");
-  // Once extractions load for the book, find the one whose page range covers c.pageStart.
   const tryPick = () => {
     const ext = getState().extractionsByBook[book.id];
     if (!ext?.length) return false;
     const idx = ext.findIndex((x) =>
       x.page_start && x.page_end &&
-      c.pageStart >= x.page_start && c.pageStart <= x.page_end
-    );
+      c.pageStart >= x.page_start && c.pageStart <= x.page_end);
     if (idx >= 0) setState({ selectedExtractionId: idx });
     return idx >= 0;
   };

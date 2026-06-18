@@ -17,57 +17,46 @@ export function renderIndex(state) {
   const error = state.retrieval.error;
 
   let resultsBody;
-  if (searching) {
-    resultsBody = loadingState("Searching live experiment…");
-  } else if (error) {
-    resultsBody = errorState(error);
-  } else if (lastQuery && !results.length) {
-    resultsBody = emptyState(`No results for "${lastQuery}".`);
-  } else if (!lastQuery) {
-    resultsBody = emptyState("Type a query and press Enter.");
-  } else {
-    resultsBody = h("div", { class: "results-list" }, results.map(resultCard));
-  }
+  if (searching) resultsBody = loadingState("Searching the live experiment…");
+  else if (error) resultsBody = errorState(error);
+  else if (lastQuery && !results.length) resultsBody = emptyState(`No results for “${lastQuery}”.`);
+  else if (!lastQuery) resultsBody = emptyState("Type a query and press Enter to search the embedding store.");
+  else resultsBody = results.map(resultCard);
 
   mount(
     el,
-    h("header", { class: "page-head index-head" }, [
-      h("div", { class: "index-title" }, [
-        h("span", { class: "eyebrow" }, "Retriever laboratory"),
-        h("h1", {}, "Live retrieval against the embedding store."),
-        h("p", { class: "page-lede" },
-          "Query the live experiment via the indexer's retriever (warm Python subprocess). Click any result to jump to the page in the viewer."),
+    h("header", { class: "page-head" }, [
+      h("div", { class: "page-head-main" }, [
+        h("h1", { class: "page-title" }, "Search"),
+        h("span", { class: "page-sub" }, "Dense retrieval over the live experiment — click a result to open it."),
       ]),
-      h("div", { class: "index-chip-stack" }, [
-        h("span", { class: "pill pill-gold" }, "dense search"),
-        h("span", { class: "pill pill-teal" }, `live · ${state.liveExperiment || "baseline"}`),
+      h("div", { class: "page-head-actions" }, [
+        h("span", { class: "pill accent" }, "dense · k=8"),
+        h("span", { class: "chip" }, `live · ${state.liveExperiment || "baseline"}`),
       ]),
     ]),
-    h("section", { class: "index-split" }, [
-      h("div", { class: "panel dense" }, [
+
+    h("section", { class: "search-grid" }, [
+      h("div", { class: "panel" }, [
         h("div", { class: "panel-head" }, [
-          h("h2", {}, "Index configuration"),
-          h("span", { class: "mini" }, "live recipe"),
+          h("h2", {}, "Recipe"),
+          h("span", { class: "mini" }, "live"),
         ]),
         h("div", { class: "panel-body" }, [
           h("div", { class: "config-list" }, [
-            configItem("Embedder", "bge-small-en-v1.5", "Sentence-transformer baseline. 384-dim float vectors, normalized at index time."),
-            configItem("Chunk policy", "one_per_extraction", "One vector per extraction unit — heading-aware boundaries set by the crawler's TOC pass."),
-            configItem("Vector store", "pgvector", "Postgres with pgvector extension. Cosine distance."),
-            configItem("Retriever", "dense · k=8", "Pure dense retrieval over the live experiment."),
+            configItem("Embedder", "bge-small-en-v1.5", "Sentence-transformer baseline. 384-dim vectors, normalized at index time."),
+            configItem("Chunking", "one_per_extraction", "One vector per extraction unit — heading-aware boundaries from the crawler's TOC pass."),
+            configItem("Store", "pgvector", "Postgres with the pgvector extension. Cosine distance."),
+            configItem("Retriever", "dense", "Pure dense retrieval over the live experiment."),
           ]),
         ]),
       ]),
-      h("div", { class: "panel dense index-query-panel" }, [
-        h("div", { class: "panel-head" }, [
-          h("h2", {}, "Query trace"),
-          h("span", { class: "mini" }, lastQuery ? `“${lastQuery}”` : "—"),
-        ]),
-        h("div", { class: "index-query-row" }, [
+
+      h("div", { class: "panel query-panel" }, [
+        h("div", { class: "query-bar" }, [
           h("input", {
             class: "input",
-            id: "index-query-field",
-            placeholder: "what is a group, according to the abstract algebra book?",
+            placeholder: "e.g. what does Kant mean by the categorical imperative?",
             value: draft,
             disabled: searching,
             oninput: (e) => patch("retrieval", { draft: e.target.value }),
@@ -84,7 +73,7 @@ export function renderIndex(state) {
             onclick: () => runSearch(),
           }, searching ? "…" : "Search"),
         ]),
-        h("div", { class: "index-results-scroll" }, [resultsBody]),
+        h("div", { class: "results" }, Array.isArray(resultsBody) ? resultsBody : [resultsBody]),
       ]),
     ]),
   );
@@ -112,22 +101,22 @@ async function runSearch() {
 }
 
 function resultCard(r) {
-  const tone = r.score >= 0.75 ? "teal" : r.score >= 0.65 ? "sky" : "gold";
+  const tone = r.score >= 0.75 ? "good" : r.score >= 0.65 ? "info" : "warn";
   return h("div", {
-    class: "result-card",
-    style: "cursor:pointer;",
+    class: "result",
     title: "Open in viewer",
     onclick: () => jumpToResult(r),
   }, [
-    h("div", { class: "result-top" }, [
-      h("span", { class: "row-title" }, r.heading || "(untitled)"),
-      h("span", { class: `pill pill-${tone}` }, `score ${r.score.toFixed(3)}`),
+    h("div", { class: "result-head" }, [
+      h("span", { class: "result-title" }, r.heading || "(untitled)"),
+      h("span", { class: `badge ${tone}` }, `score ${r.score.toFixed(3)}`),
     ]),
     h("div", { class: "result-meta" }, [
       h("span", {}, r.book_title || ""),
+      h("span", { class: "dot" }, "·"),
       h("span", {}, formatPageRange(r.page_start, r.page_end)),
     ]),
-    h("p", { class: "result-snippet" }, (r.text || "").slice(0, 300)),
+    h("p", { class: "result-snippet" }, (r.text || "").slice(0, 320)),
   ]);
 }
 
@@ -140,8 +129,6 @@ function formatPageRange(s, e) {
 function jumpToResult(r) {
   setState({ selectedBookId: r.book_id, selectedExtractionId: null });
   navigate("viewer");
-  // Once extractions for the book load, find the one matching the result's
-  // extraction_id (preferred) or page range.
   const tryPick = () => {
     const ext = getState().extractionsByBook[r.book_id];
     if (!ext?.length) return false;
@@ -150,14 +137,12 @@ function jumpToResult(r) {
       idx = ext.findIndex((x) =>
         x.page_start && x.page_end &&
         r.page_start >= x.page_start && r.page_start <= x.page_end &&
-        (x.heading || "") === (r.heading || ""),
-      );
+        (x.heading || "") === (r.heading || ""));
     }
     if (idx < 0) {
       idx = ext.findIndex((x) =>
         x.page_start && x.page_end &&
-        r.page_start >= x.page_start && r.page_start <= x.page_end,
-      );
+        r.page_start >= x.page_start && r.page_start <= x.page_end);
     }
     if (idx >= 0) setState({ selectedExtractionId: idx });
     return idx >= 0;

@@ -395,7 +395,7 @@ function registerAgentHandlers() {
           .filter(Boolean)
           .join("");
       }
-      if ((role === "user" || role === "assistant") && text) {
+      if ((role === "user" || role === "assistant") && text.trim()) {
         messages.push({ role, text });
       }
     }

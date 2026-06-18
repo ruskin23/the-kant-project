@@ -1,7 +1,9 @@
 import { h, mount, formatAuthors, loadingState, emptyState, errorState } from "./util.js";
-import { setState, getState, patch } from "../state.js";
+import { setState, getState } from "../state.js";
 import { navigate } from "../router.js";
 import { fetchBooks } from "../api.js";
+
+const SEARCH_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`;
 
 export function renderLibrary(state) {
   const el = document.getElementById("page-library");
@@ -15,66 +17,49 @@ export function renderLibrary(state) {
       })
     : state.books;
 
-  const totalExtracts = state.books.reduce(
-    (n, b) => n + Number(b.extraction_count || 0),
-    0,
-  );
-  const totalPages = state.books.reduce(
-    (n, b) => n + Number(b.total_pages || 0),
-    0,
-  );
+  const totalExtracts = state.books.reduce((n, b) => n + Number(b.extraction_count || 0), 0);
+  const totalPages = state.books.reduce((n, b) => n + Number(b.total_pages || 0), 0);
   const linked = state.books.filter((b) => b.has_pdf).length;
 
   let body;
-  if (state.loading.books) {
-    body = loadingState("Loading library…");
-  } else if (state.errors.books) {
-    body = errorState(state.errors.books);
-  } else if (!state.books.length) {
-    body = emptyState("No books yet. Run crawler scan + process-pending.");
-  } else if (!filtered.length) {
-    body = emptyState(`No books match "${search}".`);
-  } else {
-    body = h(
-      "section",
-      { class: "library-grid" },
-      filtered.map((b) => bookCard(b, state.selectedBookId === b.id)),
-    );
-  }
+  if (state.loading.books) body = loadingState("Loading library…");
+  else if (state.errors.books) body = errorState(state.errors.books);
+  else if (!state.books.length) body = emptyState("No books yet. Run the crawler scan, then process-pending.");
+  else if (!filtered.length) body = emptyState(`No books match “${search}”.`);
+  else body = h("section", { class: "lib-grid" }, filtered.map((b) => bookCard(b, state.selectedBookId === b.id)));
 
   mount(
     el,
-    h("header", { class: "page-head library-head" }, [
-      h("div", { class: "library-title" }, [
-        h("span", { class: "eyebrow" }, "Library wing"),
-        h("h1", {}, "The intake hall of the reliquary."),
-        h("p", { class: "page-lede" },
-          "Each card is one source PDF, segmented into hierarchical extractions and indexed for retrieval. Select a book to open it in the viewer."),
+    h("header", { class: "page-head" }, [
+      h("div", { class: "page-head-main" }, [
+        h("h1", { class: "page-title" }, "Library"),
+        h("span", { class: "page-sub" },
+          `${state.books.length} works · ${formatN(totalPages)} pages · ${formatN(totalExtracts)} extractions · ${linked}/${state.books.length} with PDF`),
       ]),
-      h("div", { class: "library-hero-stats" }, [
-        statCard("Sources", String(state.books.length)),
-        statCard("Pages", formatN(totalPages)),
-        statCard("Extracts", formatN(totalExtracts)),
-        statCard("PDF linked", `${linked}/${state.books.length}`),
+      h("div", { class: "page-head-actions" }, [
+        h("span", { class: "chip" }, `live · ${state.liveExperiment || "baseline"}`),
+        h("button", {
+          class: "btn",
+          disabled: !!state.libraryScanning,
+          title: state.libraryScanResult || "Run the crawler scan to discover new PDFs.",
+          onclick: () => runScan(),
+        }, state.libraryScanning ? "Scanning…" : "Scan sources"),
       ]),
     ]),
-    h("section", { class: "library-toolbar" }, [
-      h("input", {
-        class: "input",
-        type: "search",
-        placeholder: "Search titles or authors…",
-        id: "library-search",
-        value: state.librarySearch || "",
-        oninput: (e) => setState({ librarySearch: e.target.value.toLowerCase() }),
-      }),
-      h("div", { class: "chip" }, `live experiment · ${state.liveExperiment || "baseline"}`),
-      h("button", {
-        class: "btn",
-        disabled: !!state.libraryScanning,
-        title: state.libraryScanResult || "Run the crawler scan to discover new PDFs.",
-        onclick: () => runScan(),
-      }, state.libraryScanning ? "Scanning…" : "Scan sources"),
+
+    h("section", { class: "lib-toolbar" }, [
+      h("div", { class: "search-input" }, [
+        h("span", { html: SEARCH_ICON }),
+        h("input", {
+          class: "input",
+          type: "search",
+          placeholder: "Search titles or authors…",
+          value: state.librarySearch || "",
+          oninput: (e) => setState({ librarySearch: e.target.value.toLowerCase() }),
+        }),
+      ]),
     ]),
+
     body,
   );
 }
@@ -98,47 +83,35 @@ async function runScan() {
 }
 
 function bookCard(book, active) {
-  const titleClean = book.title || "(untitled)";
-  return h(
-    "article",
-    {
-      class: `panel library-card ${active ? "active" : ""}`.trim(),
-      onclick: () => {
-        setState({ selectedBookId: book.id, selectedExtractionId: null });
-        navigate("viewer");
-      },
+  const title = book.title || "(untitled)";
+  const glyph = (title.match(/[A-Za-z0-9]/) || ["§"])[0].toUpperCase();
+  return h("article", {
+    class: `book-card ${active ? "active" : ""}`.trim(),
+    onclick: () => {
+      setState({ selectedBookId: book.id, selectedExtractionId: null });
+      navigate("viewer");
     },
-    [
-      h("div", { class: "card-top" }, [
-        h("div", { class: "card-title-block" }, [
-          h("h3", { class: "book-title" }, titleClean),
-          h("span", { class: "book-author" }, formatAuthors(book.authors)),
-        ]),
-        h("span", {
-          class: `badge ${book.has_pdf ? "good" : "risk"}`,
-        }, book.has_pdf ? "indexed" : "no pdf"),
-      ]),
-      h("div", { class: "book-map" }),
-      h("div", { class: "card-meta-row" }, [
+  }, [
+    h("div", { class: "book-cover" }, [
+      h("span", { class: "book-cover-glyph" }, glyph),
+      h("span", { class: `badge ${book.has_pdf ? "good" : "risk"}` }, book.has_pdf ? "indexed" : "no pdf"),
+    ]),
+    h("div", { class: "book-info" }, [
+      h("h3", { class: "book-title" }, title),
+      h("span", { class: "book-author" }, formatAuthors(book.authors)),
+      h("div", { class: "book-meta" }, [
         h("span", {}, `${book.total_pages ?? "—"} pages`),
+        h("span", { class: "dot" }, "·"),
         h("strong", {}, `${book.extraction_count ?? 0} extracts`),
+        h("span", { class: "spacer" }, ""),
+        h("span", {}, book.created_at || ""),
       ]),
-      h("div", { class: "card-meta-row" }, [
-        h("span", {}, `id ${book.id}`),
-        h("span", {}, book.created_at ? `added ${book.created_at}` : "—"),
-      ]),
-    ],
-  );
-}
-
-function statCard(label, value) {
-  return h("div", { class: "library-stat" }, [
-    h("span", { class: "library-stat-label" }, label),
-    h("span", { class: "library-stat-value" }, value),
+    ]),
   ]);
 }
 
 function formatN(n) {
-  if (n < 1000) return String(n);
-  return n.toLocaleString("en-US");
+  const v = Number(n);
+  if (v < 1000) return String(v);
+  return v.toLocaleString("en-US");
 }

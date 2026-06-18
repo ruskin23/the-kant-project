@@ -13,34 +13,48 @@
                    object-src 'self' file: data: blob:;" />
     <link rel="stylesheet" href="css/tokens.css" />
     <link rel="stylesheet" href="css/base.css" />
-    <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/layouts.css" />
-    <link rel="stylesheet" href="css/pages.css" />
+    <link rel="stylesheet" href="css/app.css" />
   </head>
   <body>
-    <div id="app">
-      <div class="shell">
-        <div class="frame">
-          <div class="frame-inner">
-            <nav class="topnav">
-              <div class="brand">Knowbase · Vector Reliquary</div>
-              <div class="subnav" id="subnav">
-                <a href="#/dashboard" data-route="dashboard">Dashboard</a>
-                <a href="#/library" data-route="library">Library</a>
-                <a href="#/viewer" data-route="viewer">Viewer</a>
-                <a href="#/index" data-route="index">Index</a>
-                <a href="#/chat" data-route="chat">Chat</a>
-              </div>
-              <div class="meta" id="nav-meta"></div>
-            </nav>
-
-            <main id="page-dashboard" class="page" data-page="dashboard"></main>
-            <main id="page-library" class="page" data-page="library"></main>
-            <main id="page-viewer" class="page" data-page="viewer"></main>
-            <main id="page-index" class="page" data-page="index"></main>
-            <main id="page-chat" class="page" data-page="chat"></main>
-          </div>
+    <div id="app" class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">K</div>
+          <span class="brand-name">The Kant Project</span>
         </div>
+
+        <nav class="nav" id="nav">
+          <a class="nav-item" data-route="dashboard" href="#/dashboard">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span>
+            <span class="nav-label">Dashboard</span>
+          </a>
+          <a class="nav-item" data-route="library" href="#/library">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <span class="nav-label">Library</span>
+          </a>
+          <a class="nav-item" data-route="viewer" href="#/viewer">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+            <span class="nav-label">Viewer</span>
+          </a>
+          <a class="nav-item" data-route="index" href="#/index">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
+            <span class="nav-label">Search</span>
+          </a>
+          <a class="nav-item" data-route="chat" href="#/chat">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            <span class="nav-label">Chat</span>
+          </a>
+        </nav>
+
+        <div class="topmeta" id="nav-meta"></div>
+      </header>
+
+      <div class="content">
+        <main id="page-dashboard" class="page" data-page="dashboard"></main>
+        <main id="page-library" class="page" data-page="library"></main>
+        <main id="page-viewer" class="page" data-page="viewer"></main>
+        <main id="page-index" class="page" data-page="index"></main>
+        <main id="page-chat" class="page" data-page="chat"></main>
       </div>
     </div>
 

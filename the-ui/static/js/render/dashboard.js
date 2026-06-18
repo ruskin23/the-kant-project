@@ -6,46 +6,34 @@ export function renderDashboard(state) {
   const el = document.getElementById("page-dashboard");
   if (!el) return;
 
-  const totalExtractions = state.books.reduce(
-    (n, b) => n + Number(b.extraction_count || 0),
-    0,
-  );
-  const totalPages = state.books.reduce(
-    (n, b) => n + Number(b.total_pages || 0),
-    0,
-  );
+  const totalExtractions = state.books.reduce((n, b) => n + Number(b.extraction_count || 0), 0);
+  const totalPages = state.books.reduce((n, b) => n + Number(b.total_pages || 0), 0);
   const signals = state.dashboard?.signals;
   const dashErr = state.errors.dashboard;
   const dashLoading = state.loading.dashboard;
+  const live = signals?.liveExperiment || state.liveExperiment || "—";
 
   let signalsBody;
-  if (dashLoading && !signals) signalsBody = loadingState("Loading module signals…");
-  else if (dashErr) signalsBody = errorState(dashErr);
+  if (dashErr) signalsBody = errorState(dashErr);
   else if (!signals) signalsBody = loadingState("Loading module signals…");
   else signalsBody = renderSignals(signals, state);
 
   mount(
     el,
-    h("section", { class: "dashboard-hero" }, [
-      h("div", { class: "panel dashboard-hero-card" }, [
-        h("span", { class: "eyebrow" }, "Reliquary // Overview"),
-        h("h1", { class: "dashboard-hero-title" }, "Local control room for the library."),
-        h("p", { class: "page-lede" },
-          "Crawler ingests PDFs into Postgres. Indexer embeds them into the live experiment. Agent answers grounded questions over those embeddings. This dashboard reflects what's actually in the database right now."),
-        h("div", { class: "hero-pills" }, [
-          h("span", { class: "pill pill-gold" }, `Books · ${state.books.length}`),
-          h("span", { class: "pill pill-teal" }, `Extractions · ${formatN(totalExtractions)}`),
-          h("span", { class: "pill pill-sky" }, `Pages · ${formatN(totalPages)}`),
-          h("span", { class: "pill" }, `Live · ${signals?.liveExperiment || "—"}`),
-        ]),
-        h("div", { style: "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;" }, [
-          quickLink("Library", "library"),
-          quickLink("Viewer", "viewer"),
-          quickLink("Index", "index"),
-          quickLink("Chat", "chat"),
-        ]),
+    h("header", { class: "page-head" }, [
+      h("div", { class: "page-head-main" }, [
+        h("h1", { class: "page-title" }, "Dashboard"),
+        h("span", { class: "page-sub" }, "Live state of the crawler → indexer → agent pipeline."),
       ]),
     ]),
+
+    h("section", { class: "dash-stats" }, [
+      statCard("Books", formatN(state.books.length)),
+      statCard("Extractions", formatN(totalExtractions)),
+      statCard("Pages", formatN(totalPages)),
+      statCard("Live experiment", live, true),
+    ]),
+
     signalsBody,
   );
 }
@@ -64,19 +52,19 @@ function renderSignals(signals, state) {
         Number(crawl.pending_segmentation || 0) > 0 ? `${crawl.pending_segmentation} pending` : null,
         Number(crawl.failed_segmentation || 0) > 0 ? `${crawl.failed_segmentation} failed` : null,
       ]),
-      Number(crawl.failed_segmentation || 0) > 0 ? "risk" : Number(crawl.pending_segmentation || 0) > 0 ? "warm" : "good",
+      Number(crawl.failed_segmentation || 0) > 0 ? "risk" : Number(crawl.pending_segmentation || 0) > 0 ? "warn" : "good",
       Number(crawl.pending_segmentation || 0) > 0 ? "pending" : "idle",
     ),
     moduleRow(
       "Indexer",
       summarize([
         `${embed.runs_processed ?? 0} runs processed`,
-        signals.liveExperiment ? `live experiment ${signals.liveExperiment}` : "no live experiment",
+        signals.liveExperiment ? `live ${signals.liveExperiment}` : "no live experiment",
         embed.last_run_finished_age_s != null ? `last embed ${ageStr(embed.last_run_finished_age_s)}` : null,
         Number(embed.runs_failed || 0) > 0 ? `${embed.runs_failed} failed` : null,
         Number(crawl.pending_embedding || 0) > 0 ? `${crawl.pending_embedding} pending` : null,
       ]),
-      Number(embed.runs_failed || 0) > 0 ? "risk" : signals.liveExperiment ? "good" : "warm",
+      Number(embed.runs_failed || 0) > 0 ? "risk" : signals.liveExperiment ? "good" : "warn",
       signals.liveExperiment ? "live" : "no live",
     ),
     moduleRow(
@@ -89,55 +77,47 @@ function renderSignals(signals, state) {
       "ready",
     ),
     moduleRow(
-      "UI",
-      "Electron renderer (vanilla JS) speaking IPC to Postgres and the agent/indexer subprocesses.",
-      "sky",
+      "Interface",
+      "Electron renderer speaking IPC to Postgres and the agent / indexer subprocesses.",
+      "info",
       "online",
     ),
   ];
 
-  return h("section", { class: "dashboard-grid" }, [
-    h("div", { class: "panel dense" }, [
-      h("div", { class: "panel-head" }, [
-        h("h2", {}, "Modules"),
-        h("span", { class: "mini" }, "live"),
-      ]),
-      h("div", { class: "panel-body" }, [
-        h("div", { class: "dashboard-list" }, moduleRows),
-      ]),
-    ]),
-
-    h("div", { class: "panel dense" }, [
-      h("div", { class: "panel-head" }, [
-        h("h2", {}, "Recent sources"),
-        h("span", { class: "mini" }, `${signals.recentFiles?.length || 0}`),
-      ]),
-      h("div", { class: "panel-body" }, [
-        h("div", { class: "dashboard-list" },
-          (signals.recentFiles || []).map((f) => sourceRow(f)),
-        ),
-      ]),
-    ]),
-
-    h("div", { class: "panel dense" }, [
-      h("div", { class: "panel-head" }, [
-        h("h2", {}, "Recent extractions"),
-        h("span", { class: "mini" }, `${signals.recentExtractions?.length || 0}`),
-      ]),
-      h("div", { class: "panel-body" }, [
-        h("div", { class: "dashboard-list" },
-          (signals.recentExtractions || []).map((e) => extractionRow(e, state)),
-        ),
-      ]),
-    ]),
+  return h("section", { class: "dash-grid" }, [
+    panel("Modules", "live", h("div", { class: "list" }, moduleRows)),
+    panel(
+      "Recent sources",
+      String(signals.recentFiles?.length || 0),
+      (signals.recentFiles || []).length
+        ? h("div", { class: "list" }, signals.recentFiles.map(sourceRow))
+        : h("div", { class: "state" }, "No sources yet."),
+    ),
+    panel(
+      "Recent extractions",
+      String(signals.recentExtractions?.length || 0),
+      (signals.recentExtractions || []).length
+        ? h("div", { class: "list" }, signals.recentExtractions.map((e) => extractionRow(e, state)))
+        : h("div", { class: "state" }, "No extractions yet."),
+    ),
   ]);
 }
 
-function quickLink(label, route) {
-  return h("button", {
-    class: "btn",
-    onclick: () => navigate(route),
-  }, label);
+function panel(title, mini, body) {
+  return h("div", { class: "panel" }, [
+    h("div", { class: "panel-head" }, [
+      h("h2", {}, title),
+      h("span", { class: "mini" }, mini),
+    ]),
+    h("div", { class: "panel-body" }, [body]),
+  ]);
+}
+
+function statCard(label, value, accent) {
+  return h("div", { class: `stat ${accent ? "stat-accent" : ""}`.trim() }, [
+    h("span", { class: "stat-value", title: value }, value),
+    h("span", { class: "stat-label" }, label),
+  ]);
 }
 
 function summarize(parts) {
@@ -145,7 +125,7 @@ function summarize(parts) {
 }
 
 function moduleRow(name, note, tone, label) {
-  return h("div", { class: "row module-row" }, [
+  return h("div", { class: "row" }, [
     h("div", { class: "row-top" }, [
       h("span", { class: "row-title" }, name),
       h("span", { class: `badge ${tone}` }, label),
@@ -157,8 +137,8 @@ function moduleRow(name, note, tone, label) {
 function sourceRow(f) {
   const tone = f.embedding_status === "failed" ? "risk"
     : f.embedding_status === "processed" ? "good"
-    : "warm";
-  return h("div", { class: "row notice-row" }, [
+    : "warn";
+  return h("div", { class: "row" }, [
     h("div", { class: "row-top" }, [
       h("span", { class: "row-title" }, f.book_title || f.normalized_name || f.file_name),
       h("span", { class: `badge ${tone}` }, f.embedding_status),
@@ -174,8 +154,7 @@ function sourceRow(f) {
 
 function extractionRow(e, state) {
   return h("div", {
-    class: "row notice-row",
-    style: "cursor:pointer;",
+    class: "row clickable",
     title: "Open in viewer",
     onclick: () => {
       const book = state.books.find((b) => b.title === e.book_title);
@@ -208,6 +187,8 @@ function ageStr(seconds) {
 }
 
 function formatN(n) {
-  if (n < 1000) return String(n);
-  return Number(n).toLocaleString("en-US");
+  const v = Number(n);
+  if (!Number.isFinite(v)) return String(n);
+  if (v < 1000) return String(v);
+  return v.toLocaleString("en-US");
 }

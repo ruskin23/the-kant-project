@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap");
 
 *,
 *::before,
@@ -10,46 +10,21 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg-dark);
-  color: var(--text-primary);
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-ui);
-  font-size: 15px;
-  line-height: 1.55;
-  min-height: 100vh;
-  overflow-x: hidden;
+  font-size: 14.5px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.55;
-  z-index: 0;
-  background-image:
-    linear-gradient(rgba(142, 188, 240, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(142, 188, 240, 0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-}
-
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(800px 500px at 50% -10%, rgba(212, 175, 106, 0.08), transparent 60%),
-    radial-gradient(700px 500px at 0% 100%, rgba(131, 236, 212, 0.05), transparent 60%),
-    radial-gradient(700px 500px at 100% 100%, rgba(142, 188, 240, 0.05), transparent 60%);
-}
-
 #app {
-  position: relative;
-  z-index: 1;
-  min-height: 100vh;
+  height: 100vh;
 }
 
 a {
@@ -59,6 +34,7 @@ a {
 
 button {
   font-family: inherit;
+  font-size: inherit;
   color: inherit;
   background: none;
   border: none;
@@ -69,9 +45,34 @@ input,
 select,
 textarea {
   font-family: inherit;
+  font-size: inherit;
   color: inherit;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+p {
+  margin: 0;
+}
+
+strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+svg {
+  display: block;
+}
+
+/* thin, unobtrusive scrollbars */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -80,31 +81,20 @@ textarea {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 106, 0.14);
+  background: rgba(36, 35, 31, 0.12);
   border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(212, 175, 106, 0.28);
+  background: rgba(36, 35, 31, 0.22);
+  background-clip: padding-box;
+  border: 3px solid transparent;
 }
 
-h1,
-h2,
-h3,
-h4 {
-  margin: 0;
-  color: var(--text-strong);
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.02em;
-}
-
-p {
-  margin: 0;
-}
-
-strong {
-  color: var(--text-strong);
-  font-weight: 600;
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
 .mono {
@@ -112,18 +102,14 @@ strong {
 }
 
 .eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.22em;
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--accent-strong);
 }
 
 .muted {
-  color: var(--text-muted);
-}
-
-.caps {
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
+  color: var(--text-2);
 }

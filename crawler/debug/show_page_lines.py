@@ -15,7 +15,13 @@ from src.text_processing import (
     mark_headers_footers,
     get_content_lines,
 )
-from src.heading_locator import normalize_heading, preprocess_line_for_matching, HeadingLocator
+from src.heading_locator import (
+    normalize_heading,
+    preprocess_line_for_matching,
+    cosine_similarity,
+    HeadingLocator,
+)
+from src.embedder import Embedder
 from src.models import Pages
 from src.config import Settings
 
@@ -27,7 +33,7 @@ def get_locator(model_name: str) -> HeadingLocator:
     global _locator
     if _locator is None:
         print("Loading embedding model...")
-        _locator = HeadingLocator(model_name)
+        _locator = HeadingLocator(Embedder(model_name))
     return _locator
 
 
@@ -139,14 +145,14 @@ def main():
 
         if valid_texts and normalized_heading:
             # Compute embeddings
-            heading_embedding = locator.encode_texts([normalized_heading])[0]
-            line_embeddings = locator.encode_texts(valid_texts)
+            heading_embedding = locator.encoder.encode([normalized_heading])[0]
+            line_embeddings = locator.encoder.encode(valid_texts)
 
             # Compute similarity for each line
             similarity_scores = {}
             for i, line_emb in enumerate(line_embeddings):
                 orig_idx = valid_indices[i]
-                score = locator.cosine_similarity(heading_embedding, line_emb)
+                score = cosine_similarity(heading_embedding, line_emb)
                 similarity_scores[orig_idx] = score
 
     print(f"\n{'='*70}")

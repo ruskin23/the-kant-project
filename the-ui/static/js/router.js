@@ -29,7 +29,7 @@ export function startRouter() {
     for (const page of document.querySelectorAll(".page")) {
       page.classList.toggle("active", page.dataset.page === name);
     }
-    for (const link of document.querySelectorAll(".subnav a")) {
+    for (const link of document.querySelectorAll(".nav-item")) {
       link.classList.toggle("active", link.dataset.route === name);
     }
     const handler = handlers.get(name);
